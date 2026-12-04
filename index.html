@@ -115,8 +115,18 @@ function rate(host,name){
 rate("anx","anx");
 mcq("gram",G);mcq("read",R);mcq("listen",L,true);
 
-// Listening (text-to-speech)
+// Listening (text-to-speech): elegir una voz en inglés
+let voices=[];
+function loadVoices(){voices=speechSynthesis.getVoices();}
+loadVoices();
+if(speechSynthesis.onvoiceschanged!==undefined)speechSynthesis.onvoiceschanged=loadVoices;
+function pickVoice(){
+  const en=voices.filter(v=>/^en[-_]/i.test(v.lang));
+  return en.find(v=>/en[-_]US/i.test(v.lang)&&/google|samantha|aaron|natural|online/i.test(v.name))
+      ||en.find(v=>/en[-_]US/i.test(v.lang))||en[0]||null;
+}
 const plays=[];
+setTimeout(()=>{if(!pickVoice()){const n=document.createElement("p");n.className="note";n.style.color="#d33";n.textContent="⚠ Tu navegador no tiene una voz en inglés instalada. Prueba con Chrome o Edge, o instala una voz en inglés en tu sistema.";$("listen").prepend(n);}},1500);
 L.forEach((x,i)=>{
   const q=document.querySelectorAll("#listen .q")[i];
   const b=document.createElement("button");b.className="s";b.textContent="▶ Play (2 left)";plays[i]=2;
@@ -124,6 +134,7 @@ L.forEach((x,i)=>{
     if(plays[i]<=0)return;
     speechSynthesis.cancel();
     const u=new SpeechSynthesisUtterance(x[0]);u.lang="en-US";u.rate=.9;
+    const v=pickVoice();if(v){u.voice=v;u.lang=v.lang;}
     speechSynthesis.speak(u);plays[i]--;
     b.textContent=plays[i]>0?`▶ Play (${plays[i]} left)`:"No plays left";b.disabled=plays[i]<=0;
   };
