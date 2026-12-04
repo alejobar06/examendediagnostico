@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnostic English Test</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mu:#5d6773;--ac:#2f6feb;--bd:#dde1e6;--ok:#1a7f4b}
+@media (prefers-color-scheme:dark){:root{--bg:#14171b;--card:#1d2127;--tx:#e8ebef;--mu:#9aa5b1;--ac:#6ea0ff;--bd:#323943;--ok:#4cc38a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.15rem;margin:0 0 4px}
+.sub{color:var(--mu);margin:0 0 16px}
+section{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:20px;margin:16px 0}
+.q{margin:16px 0}.q p{margin:0 0 6px;font-weight:600}
+label.o{display:block;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;margin:4px 0;cursor:pointer}
+label.o:has(input:checked){border-color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent)}
+input[type=text],input[type=email],textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:110px}
+button{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:10px 16px;font:inherit;cursor:pointer;margin:4px 6px 4px 0}
+button.s{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+button:disabled{opacity:.5;cursor:default}
+.box{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:12px;margin:8px 0}
+.rate{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap}.rate b{min-width:90px}
+.rate label{padding:4px 10px;border:1px solid var(--bd);border-radius:8px;cursor:pointer}
+.rate label:has(input:checked){border-color:var(--ac);background:color-mix(in srgb,var(--ac) 15%,transparent)}
+.rate input{display:none}
+.rec{color:#d33;font-weight:600}.note{color:var(--mu);font-size:.9rem}
+.bar{position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:2;color:var(--mu);font-size:.9rem}
+.done{color:var(--ok);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>Hi! 👋 Let's see where you are</h1>
+<p class="sub">Este mini examen no tiene nota ni es para juzgarte. Sirve para armar un plan a tu medida. Responde con calma y, si no sabes algo, elige lo que creas más probable o déjalo en blanco. Toma unos 30 minutos y puedes hacerlo de una sola vez.</p>
+<div class="bar" id="bar">Progreso: 0%</div>
+
+<section><h2>1. Grammar &amp; vocabulary</h2><div id="gram"></div></section>
+
+<section><h2>2. Reading</h2>
+<div class="box"><b>Slack message from your manager:</b><br>
+"Hi team! The client moved the demo to Thursday at 10 a.m. Please don't merge any new code after Wednesday evening. Anna is going to prepare the test environment. If you find a bug, tell me before the meeting. Thanks!"</div>
+<div id="read"></div></section>
+
+<section><h2>3. Listening</h2>
+<p class="note">Pulsa Play (máximo 2 veces por audio). Se usa la voz en inglés de tu navegador.</p>
+<div id="listen"></div></section>
+
+<section><h2>4. Writing</h2>
+<div class="q"><p>Write 3–5 sentences for a daily stand-up: what did you do yesterday, what will you do today, and do you have any blockers?</p>
+<textarea id="writing" placeholder="Yesterday I..."></textarea></div></section>
+
+<section><h2>5. Speaking</h2>
+<p class="note">Graba tu voz (permite el micrófono). Puedes repetir; se guarda la última grabación. No te preocupes por los errores.</p>
+<div class="q"><p>A) Introduce yourself and explain your job (up to 1 minute).</p><div id="r1"></div></div>
+<div class="q"><p>B) Read aloud: database, queue, cache, deploy, repository, framework, authentication, parameter.</p><div id="r2"></div></div>
+</section>
+
+<section>
+<h2>6. Cierre</h2>
+<div class="q"><p>¿Qué tan nerviosa te sientes al hablar en reuniones? (1 = nada, 5 = muchísimo)</p><div id="anx"></div></div>
+<button id="send">Enviar respuestas</button>
+<div id="out"></div>
+</section>
+</main>
+
+<script>
+// 1) Pega aquí la URL de tu Web App de Google Apps Script (termina en /exec)
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbzE1oXCwGZThjb6KTHkhMBBPf94BpCoADuR8Wvm3Az8vHDjdmoAm05oFZsbCojvkvyH8g/exec";
+
+const G=[
+["She ___ a software engineer.",["am","is","are"],1],
+["We ___ meetings on Mondays and Thursdays.",["has","have","having"],1],
+["He ___ work on weekends.",["don't","doesn't","isn't"],1],
+["___ you speak Russian?",["Do","Does","Are"],0],
+["Right now I ___ on a bug.",["work","am working","works"],1],
+["Yesterday we ___ the new version.",["deploy","deployed","deploying"],1],
+["I couldn't join the call ___ my internet was down.",["because","but","or"],0],
+["The code is correct, ___ it is very slow.",["so","because","but"],2],
+["I'm going to ___ the tests tonight.",["run","running","ran"],0],
+["There ___ two errors in the log.",["is","are","be"],1],
+["Which sentence is more polite?",["Repeat that.","Could you repeat that, please?","What?"],1],
+["How ___ tickets are in the sprint?",["much","many","long"],1],
+["She is good ___ Python.",["in","on","at"],2],
+["Please send ___ the link.",["I","my","me"],2],
+["I think I ___ finish it tomorrow.",["will","did","am"],0],
+["The opposite of 'fast' is:",["slow","small","early"],0]
+];
+const R=[
+["When is the demo?",["Wednesday at 10","Thursday at 10","Thursday evening"],1],
+["What should the team NOT do after Wednesday evening?",["Test the app","Merge new code","Talk to the client"],1],
+["Who will prepare the test environment?",["Anna","The manager","The client"],0]
+];
+const L=[
+["The meeting starts at half past three.","When does the meeting start?",["2:30","3:30","4:30"],1],
+["I finished the login page yesterday, but I found a bug in the payment form.","Where is the bug?",["Login page","Payment form","Database"],1],
+["Could you please send me the report before Friday?","What does the speaker want?",["A meeting on Friday","The report before Friday","A new bug report"],1],
+["We are deploying the new version tonight, so please don't push any changes after six.","What should you not do after six?",["Deploy","Push changes","Write tests"],1]
+];
+const $=id=>document.getElementById(id);
+const lt="ABC";
+
+function mcq(host,arr,pre){
+  $(host).innerHTML=arr.map((x,i)=>{
+    const q=pre?x[1]:x[0],o=pre?x[2]:x[1];
+    return `<div class="q"><p>${i+1}. ${q}</p>`+o.map((t,j)=>
+      `<label class="o"><input type="radio" name="${host}${i}" value="${j}"> ${t}</label>`).join("")+`</div>`;
+  }).join("");
+}
+function rate(host,name){
+  $(host).innerHTML=[1,2,3,4,5].map(n=>`<label><input type="radio" name="${name}" value="${n}">${n}</label>`).join("");
+}
+rate("anx","anx");
+mcq("gram",G);mcq("read",R);mcq("listen",L,true);
+
+// Listening (text-to-speech)
+const plays=[];
+L.forEach((x,i)=>{
+  const q=document.querySelectorAll("#listen .q")[i];
+  const b=document.createElement("button");b.className="s";b.textContent="▶ Play (2 left)";plays[i]=2;
+  b.onclick=()=>{
+    if(plays[i]<=0)return;
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(x[0]);u.lang="en-US";u.rate=.9;
+    speechSynthesis.speak(u);plays[i]--;
+    b.textContent=plays[i]>0?`▶ Play (${plays[i]} left)`:"No plays left";b.disabled=plays[i]<=0;
+  };
+  q.insertBefore(b,q.children[1]);
+});
+
+// Recorders
+const recs={};
+function recorder(host,key){
+  const el=$(host);
+  el.innerHTML=`<button class="s">● Record</button><button class="s" disabled>■ Stop</button><span class="note"></span><br><audio controls hidden style="margin-top:6px;width:100%"></audio>`;
+  const [bs,bt,,,au]=[el.children[0],el.children[1],el.children[2],el.children[3],el.children[4]];
+  const info=el.children[2];let mr,ch=[],t0;
+  bs.onclick=async()=>{
+    try{
+      const st=await navigator.mediaDevices.getUserMedia({audio:true});
+      mr=new MediaRecorder(st);ch=[];
+      mr.ondataavailable=e=>ch.push(e.data);
+      mr.onstop=()=>{
+        st.getTracks().forEach(t=>t.stop());
+        const blob=new Blob(ch,{type:mr.mimeType});
+        recs[key]={blob,secs:Math.round((Date.now()-t0)/1000)};
+        au.src=URL.createObjectURL(blob);au.hidden=false;
+        info.innerHTML=` Grabado (${recs[key].secs}s)`;upd();
+      };
+      t0=Date.now();mr.start();bs.disabled=true;bt.disabled=false;info.innerHTML=' <span class="rec">Grabando…</span>';
+    }catch(e){info.textContent=" No se pudo acceder al micrófono.";}
+  };
+  bt.onclick=()=>{mr.stop();bs.disabled=false;bt.disabled=true;};
+}
+recorder("r1","a");recorder("r2","b");
+
+// Progress
+function upd(){
+  let n=0;
+  [...G.map((_,i)=>"gram"+i),...R.map((_,i)=>"read"+i),...L.map((_,i)=>"listen"+i),"anx"].forEach(k=>{
+    if(document.querySelector(`input[name="${k}"]:checked`))n++;
+  });
+  if($("writing").value.trim())n++;
+  if(recs.a)n++;if(recs.b)n++;
+  const max=G.length+R.length+L.length+1+3;
+  $("bar").textContent="Progreso: "+Math.round(100*n/max)+"%";
+}
+document.addEventListener("input",upd);document.addEventListener("change",upd);
+
+// Submit
+const t_start=Date.now();
+const val=k=>{const e=document.querySelector(`input[name="${k}"]:checked`);return e?+e.value:null};
+$("send").onclick=async()=>{
+  const d={timestamp:new Date().toISOString(),minutos:Math.round((Date.now()-t_start)/60000)};
+  d.nervios=val("anx");
+  let g=0,r=0,l=0;
+  G.forEach((x,i)=>{const v=val("gram"+i);d["g"+(i+1)]=v==null?"":lt[v];if(v===x[2])g++;});
+  R.forEach((x,i)=>{const v=val("read"+i);d["r"+(i+1)]=v==null?"":lt[v];if(v===x[2])r++;});
+  L.forEach((x,i)=>{const v=val("listen"+i);d["l"+(i+1)]=v==null?"":lt[v];if(v===x[3])l++;});
+  d.score_grammar=g+"/"+G.length;d.score_reading=r+"/"+R.length;d.score_listening=l+"/"+L.length;
+  d.pct_total=Math.round(100*(g+r+l)/(G.length+R.length+L.length));
+  d.writing=$("writing").value.trim();
+  d.audio_a_seg=recs.a?recs.a.secs:"";d.audio_b_seg=recs.b?recs.b.secs:"";
+  window._data=d;
+  const out=$("out");
+  if(ENDPOINT){
+    $("send").disabled=true;out.textContent="Enviando…";
+    try{
+      await fetch(ENDPOINT,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify(d)});
+      out.innerHTML='<p class="done">✓ Respuestas enviadas. ¡Gracias!</p>';
+    }catch(e){out.innerHTML="No se pudo enviar. Descarga el archivo y envíaselo a tu profesor/a.";$("send").disabled=false;}
+  }else{
+    out.innerHTML='<p class="note">No hay ENDPOINT configurado: descarga los archivos para enviarlos manualmente.</p>';
+  }
+  out.innerHTML+='<button class="s" id="dj">Descargar respuestas (CSV)</button>';
+  ["a","b"].forEach(k=>{if(recs[k])out.innerHTML+=`<button class="s" data-k="${k}">Descargar audio ${k.toUpperCase()}</button>`;});
+  $("dj").onclick=()=>{
+    const ks=Object.keys(d),esc=v=>'"'+String(v).replace(/"/g,'""')+'"';
+    dl(new Blob(["\ufeff"+ks.join(",")+"\n"+ks.map(k=>esc(d[k])).join(",")],{type:"text/csv"}),"respuestas.csv");
+  };
+  out.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>dl(recs[b.dataset.k].blob,"audio_"+b.dataset.k+".webm"));
+};
+function dl(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();}
+</script>
+</body>
+</html>
